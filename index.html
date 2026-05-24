@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>培智学生职业教育学习效果评价表</title>
+    <style>
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 15px;
+            background: #f5f5f5;
+            font-size: 13px;
+        }
+        h1 {
+            text-align: center;
+            color: #2F5496;
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+        .toolbar {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .toolbar input {
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .toolbar button {
+            padding: 6px 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            color: white;
+        }
+        .btn-save {
+            background: #2F5496;
+        }
+        .btn-records {
+            background: #27ae60;
+        }
+        .btn-summary {
+            background: #e67e22;
+        }
+        .btn-export {
+            background: #8e44ad;
+        }
+        .btn-delete {
+            background: #c0392b;
+        }
+        .student-tag {
+            display: inline-block;
+            background: #e2efda;
+            padding: 4px 10px;
+            margin: 2px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .student-tag:hover {
+            background: #c6e0b4;
+        }
+        .student-tag.selected {
+            background: #2F5496;
+            color: white;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-bottom: 10px;
+            table-layout: fixed;
+        }
+        th {
+            background: #2F5496;
+            color: white;
+            padding: 7px 5px;
+            border: 1px solid #1a3c6e;
+            text-align: center;
+            font-size: 12px;
+        }
+        td {
+            border: 1px solid #ccc;
+            padding: 5px 4px;
+            text-align: center;
+            font-size: 12px;
+            vertical-align: middle;
+        }
+        .td-left {
+            text-align: left;
+            padding-left: 8px;
+        }
+        .td-criteria {
+            text-align: left;
+            font-size: 11px;
+            line-height: 1.5;
+            padding: 4px 6px;
+        }
+        .dim-row {
+            background: #D6E4F0;
+            font-weight: bold;
+        }
+        .sub-row {
+            background: #E2EFDA;
+            font-weight: bold;
+        }
+        .score-cell input {
+            width: 45px;
+            text-align: center;
+            padding: 3px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+        .auto-score {
+            color: #2F5496;
+            font-weight: bold;
+        }
+        .summary-row {
+            background: #f0f4ff;
+            font-weight: bold;
+        }
+        .total-row {
+            background: #c6d9f1;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .msg {
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin: 8px 0;
+            font-size: 13px;
+        }
+        .msg-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        #summaryPanel {
+            display: none;
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+        #summaryPanel table {
+            margin-bottom: 15px;
+        }
+        #recordsPanel {
+            display: none;
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+        #recordsPanel table tr {
+            cursor: pointer;
+        }
+        #recordsPanel table tr:hover {
+            background: #f0f4ff;
+        }
+    </style>
+</head>
+<body>
+
+<h1>培智学生职业教育学习效果评价表</h1>
+<div class="subtitle">评分标准：5=完全达标，4=基本达标，3=部分达标，2=少数达标，1=未达标</div>
+
+<div class="toolbar">
+    <label><b>学生姓名：</b></label>
+    <input type="text" id="studentName" placeholder="输入学生姓名" style="width:140px;">
+    <button class="btn-save" onclick="saveData()">💾 保存</button>
+    <span style="margin:0 10px;">|</span>
+    <span><b>已存学生：</b></span>
+    <span id="studentTags"></span>
+    <span style="margin-left:auto;"></span>
+    <button class="btn-records" onclick="toggleRecords()">📋 查看记录</button>
+    <button class="btn-summary" onclick="toggleSummary()">📊 全班汇总</button>
+    <button class="btn-export" onclick="exportCSV()">📥 导出数据</button>
+    <button class="btn-delete" onclick="deleteAll()">⚠️ 清空</button>
+</div>
+
+<div id="msg"></div>
+<div id="recordsPanel"></div>
+<div id="summaryPanel"></div>
+
+<table id="evalTable"></table>
+
+<script>
+// ========== 指标体系（含评分标准） ==========
+const evaluationData = [
+    { dim:"A1 职业认知", sub:"B1.1 岗位认知", code:"C1.1.1", name:"了解岗位工作内容", max:1.5, criteria:"5分：能完整清晰说出岗位主要工作内容；4分：能说出大部分工作内容；3分：能说出约半数内容；2分：仅能说出少量内容；1分：不能说出。" },
+    { dim:"A1 职业认知", sub:"B1.1 岗位认知", code:"C1.1.2", name:"了解岗位工作环境", max:1.0, criteria:"5分：能准确描述工作场所和环境特点；4分：能较准确描述工作环境；3分：能简单描述环境；2分：仅能说出个别环境特征；1分：不能描述。" },
+    { dim:"A1 职业认知", sub:"B1.1 岗位认知", code:"C1.1.3", name:"了解岗位要求", max:1.5, criteria:"5分：能完整说出岗位的基本要求；4分：能说出大部分要求；3分：能说出部分要求；2分：仅能说出少量要求；1分：不能说出。" },
+    { dim:"A1 职业认知", sub:"B1.2 就业方向认知", code:"C1.2.1", name:"了解职业就业方向", max:3.0, criteria:"5分：能说出3个及以上就业去向；4分：能说出2个就业去向；3分：能说出1个就业去向；2分：仅能说出不完整信息；1分：不能说出。" },
+    { dim:"A1 职业认知", sub:"B1.3 价值认知", code:"C1.3.1", name:"了解职业社会价值", max:3.0, criteria:"5分：能完整说出职业对他人和社会的帮助；4分：能说出主要社会价值；3分：能简单说出一点价值；2分：表述模糊不清；1分：不能说出。" },
+    { dim:"A2 职业能力", sub:"B2.1 职业知识", code:"C2.1.1", name:"专业基础知识", max:2.0, criteria:"5分：熟练掌握专业知识；4分：掌握大部分知识；3分：掌握约半数知识；2分：掌握较少知识；1分：未掌握。" },
+    { dim:"A2 职业能力", sub:"B2.1 职业知识", code:"C2.1.2", name:"工具设备识别", max:1.5, criteria:"5分：准确识别全部常用工具设备并说出用途；4分：识别大部分工具设备；3分：识别约半数；2分：仅识别少量；1分：不能识别。" },
+    { dim:"A2 职业能力", sub:"B2.1 职业知识", code:"C2.1.3", name:"操作流程知识", max:2.0, criteria:"5分：完整清晰说出全部操作步骤；4分：说出主要步骤；3分：说出部分步骤；2分：仅说出个别步骤；1分：不能说出。" },
+    { dim:"A2 职业能力", sub:"B2.1 职业知识", code:"C2.1.4", name:"安全规范常识", max:1.5, criteria:"5分：完整说出全部安全注意事项；4分：说出大部分注意事项；3分：说出部分注意事项；2分：仅说出少量；1分：不能说出。" },
+    { dim:"A2 职业能力", sub:"B2.1 职业知识", code:"C2.1.5", name:"劳动权益常识", max:1.0, criteria:"5分：说出3项及以上基本劳动权益；4分：说出2项权益；3分：说出1项权益；2分：表述模糊；1分：不能说出。" },
+    { dim:"A2 职业能力", sub:"B2.2 操作技能", code:"C2.2.1", name:"操作独立性", max:2.5, criteria:"5分：完全独立完成，无需任何提示；4分：仅需极少口头提示；3分：需少量提示或示范；2分：需较多协助；1分：完全依赖他人。" },
+    { dim:"A2 职业能力", sub:"B2.2 操作技能", code:"C2.2.2", name:"操作规范性", max:2.0, criteria:"5分：操作完全符合规范要求；4分：基本规范，偶有偏差；3分：部分规范，常有偏差；2分：较少规范；1分：操作不规范。" },
+    { dim:"A2 职业能力", sub:"B2.2 操作技能", code:"C2.2.3", name:"操作准确性", max:2.0, criteria:"5分：动作全部准确到位；4分：大部分准确，偶有失误；3分：约半数准确；2分：少数准确；1分：基本不准确。" },
+    { dim:"A2 职业能力", sub:"B2.2 操作技能", code:"C2.2.4", name:"操作连贯性", max:1.5, criteria:"5分：操作流畅，无中断；4分：偶尔有短暂停顿；3分：约半数流畅；2分：经常中断；1分：无法连贯操作。" },
+    { dim:"A2 职业能力", sub:"B2.2 操作技能", code:"C2.2.5", name:"操作完整性", max:1.5, criteria:"5分：步骤完整，无遗漏；4分：偶有遗漏但能补上；3分：约半数步骤完整；2分：常有遗漏；1分：遗漏严重。" },
+    { dim:"A2 职业能力", sub:"B2.2 操作技能", code:"C2.2.6", name:"操作时效性", max:1.5, criteria:"5分：在规定时间内从容完成；4分：刚好在规定时间内完成；3分：偶尔超时；2分：经常超时；1分：无法计时完成。" },
+    { dim:"A2 职业能力", sub:"B2.2 操作技能", code:"C2.2.7", name:"成果达标度", max:1.5, criteria:"5分：成果完全达到质量要求；4分：基本达到，有小瑕疵；3分：勉强达到，有明显缺陷；2分：仅少量达到；1分：未达到质量要求。" },
+    { dim:"A2 职业能力", sub:"B2.2 操作技能", code:"C2.2.8", name:"问题解决能力", max:1.5, criteria:"5分：能独立发现并解决简单问题；4分：能在提示后解决；3分：能发现但需帮助解决；2分：仅能发现，不能解决；1分：不能发现也不能解决。" },
+    { dim:"A2 职业能力", sub:"B2.3 能力纵向发展", code:"C2.3.1", name:"知识技能提升度", max:2.0, criteria:"5分：与上次测评相比进步显著；4分：有明显进步；3分：有一定进步；2分：进步微小；1分：无进步或退步。" },
+    { dim:"A2 职业能力", sub:"B2.3 能力纵向发展", code:"C2.3.2", name:"操作熟练提升度", max:2.0, criteria:"5分：熟练程度大幅提高；4分：明显提高；3分：有所提高；2分：提高不明显；1分：无提高。" },
+    { dim:"A2 职业能力", sub:"B2.3 能力纵向发展", code:"C2.3.3", name:"策略运用能力", max:1.5, criteria:"5分：能灵活运用多种策略解决问题；4分：能运用2-3种策略；3分：能运用1-2种基本策略；2分：偶尔尝试运用；1分：不会运用。" },
+    { dim:"A2 职业能力", sub:"B2.3 能力纵向发展", code:"C2.3.4", name:"抗挫折能力提升度", max:1.5, criteria:"5分：面对失败能积极应对并坚持尝试；4分：基本能应对，不轻易放弃；3分：需鼓励后继续；2分：需较多鼓励；1分：遇困难立即放弃。" },
+    { dim:"A2 职业能力", sub:"B2.3 能力纵向发展", code:"C2.3.5", name:"自信心提升度", max:1.0, criteria:"5分：自信心明显增强，主动尝试新任务；4分：有所增强，愿意尝试；3分：略有增强；2分：无明显变化；1分：信心下降。" },
+    { dim:"A3 职业素养", sub:"B3.1 职业态度", code:"C3.1.1", name:"职业认同度", max:1.0, criteria:"5分：高度认同所学职业价值；4分：比较认同；3分：基本认同；2分：不太认同；1分：不认同。" },
+    { dim:"A3 职业素养", sub:"B3.1 职业态度", code:"C3.1.2", name:"职业偏好度", max:0.5, criteria:"5分：有明确喜欢的职业方向；4分：有较明确偏好；3分：有一定偏好；2分：偏好模糊；1分：无偏好。" },
+    { dim:"A3 职业素养", sub:"B3.1 职业态度", code:"C3.1.3", name:"学习主动性", max:1.5, criteria:"5分：经常主动参与学习活动；4分：较常主动参与；3分：有时主动参与；2分：需提醒后参与；1分：不愿参与。" },
+    { dim:"A3 职业素养", sub:"B3.1 职业态度", code:"C3.1.4", name:"学习坚持性", max:1.5, criteria:"5分：每次都能坚持完成任务；4分：多数能坚持完成；3分：约半数能坚持；2分：偶尔能坚持；1分：不能坚持。" },
+    { dim:"A3 职业素养", sub:"B3.1 职业态度", code:"C3.1.5", name:"自我效能感", max:1.0, criteria:"5分：对完成任务充满信心；4分：较有信心；3分：有一定信心；2分：信心不足；1分：缺乏信心。" },
+    { dim:"A3 职业素养", sub:"B3.1 职业态度", code:"C3.1.6", name:"接受批评与指正的态度", max:1.0, criteria:"5分：虚心接受并主动改正；4分：基本能接受并改正；3分：能接受但需督促改正；2分：勉强接受；1分：抵触不接受。" },
+    { dim:"A3 职业素养", sub:"B3.1 职业态度", code:"C3.1.7", name:"服从指令意识", max:0.5, criteria:"5分：能主动服从指令；4分：较能服从指令；3分：基本服从；2分：偶尔不服从；1分：经常不服从。" },
+    { dim:"A3 职业素养", sub:"B3.2 工作品质", code:"C3.2.1", name:"对待工作任务认真负责", max:2.0, criteria:"5分：始终认真，注重细节和质量；4分：较认真，少出差错；3分：基本认真；2分：偶尔马虎；1分：不认真。" },
+    { dim:"A3 职业素养", sub:"B3.2 工作品质", code:"C3.2.2", name:"具有节约物料与爱护工具的意识", max:1.5, criteria:"5分：自觉节约物料、爱护工具；4分：多数能做到；3分：约半数能做到；2分：需提醒后能做到；1分：浪费材料、损坏工具。" },
+    { dim:"A3 职业素养", sub:"B3.2 工作品质", code:"C3.2.3", name:"具备岗位所需的体力承受能力", max:1.5, criteria:"5分：能完全承受岗位体力要求；4分：能较好承受；3分：基本能承受；2分：仅能短时承受；1分：无法承受。" },
+    { dim:"A3 职业素养", sub:"B3.2 工作品质", code:"C3.2.4", name:"面对困难时情绪稳定", max:1.0, criteria:"5分：遇到困难能保持情绪稳定；4分：大多时候能稳定；3分：偶尔有波动但能恢复；2分：较易出现情绪波动；1分：情绪经常失控。" },
+    { dim:"A3 职业素养", sub:"B3.3 规范遵守", code:"C3.3.1", name:"能遵守工作规章制度", max:2.0, criteria:"5分：自觉遵守各项规章制度；4分：能较好遵守；3分：基本遵守；2分：偶有违反；1分：经常违反。" },
+    { dim:"A3 职业素养", sub:"B3.3 规范遵守", code:"C3.3.2", name:"能保持工位整洁", max:1.5, criteria:"5分：工位始终保持整洁有序；4分：多数时候整洁；3分：基本整洁；2分：需提醒后整理；1分：从不整理。" },
+    { dim:"A3 职业素养", sub:"B3.3 规范遵守", code:"C3.3.3", name:"能保持个人卫生", max:1.5, criteria:"5分：个人卫生始终符合工作要求；4分：多数时候符合；3分：基本符合；2分：偶有不符合；1分：经常不符合。" },
+    { dim:"A3 职业素养", sub:"B3.4 人际沟通", code:"C3.4.1", name:"准确理解工作指令", max:1.0, criteria:"5分：能准确理解并正确执行指令；4分：能较好理解执行；3分：基本理解，偶有偏差；2分：理解常有偏差；1分：理解困难。" },
+    { dim:"A3 职业素养", sub:"B3.4 人际沟通", code:"C3.4.2", name:"清晰表达自身需求", max:1.0, criteria:"5分：能清晰完整表达需求和困难；4分：能较清晰表达；3分：基本能表达；2分：表达不够清晰；1分：不能表达。" },
+    { dim:"A3 职业素养", sub:"B3.4 人际沟通", code:"C3.4.3", name:"使用礼貌用语", max:0.5, criteria:"5分：能自觉使用礼貌用语；4分：较常使用礼貌用语；3分：有时使用；2分：偶尔使用；1分：不使用。" },
+    { dim:"A3 职业素养", sub:"B3.4 人际沟通", code:"C3.4.4", name:"清晰传递工作信息", max:0.5, criteria:"5分：能清晰传递工作相关信息；4分：能较清晰传递；3分：基本能传递；2分：传递不够清晰；1分：不能传递。" },
+    { dim:"A3 职业素养", sub:"B3.4 人际沟通", code:"C3.4.5", name:"接受他人帮助", max:0.5, criteria:"5分：愿意接受并配合他人帮助；4分：较能接受配合；3分：基本能接受；2分：偶尔拒绝；1分：拒绝或不配合。" },
+    { dim:"A3 职业素养", sub:"B3.4 人际沟通", code:"C3.4.6", name:"配合他人完成任务", max:1.0, criteria:"5分：能主动配合他人；4分：较能主动配合；3分：基本能配合；2分：配合不够主动；1分：不能配合。" },
+    { dim:"A3 职业素养", sub:"B3.4 人际沟通", code:"C3.4.7", name:"主动帮助同伴", max:1.0, criteria:"5分：能主动为同伴提供帮助；4分：较能主动提供帮助；3分：在要求下能帮助；2分：偶尔愿意帮助；1分：从不帮助。" },
+    { dim:"A3 职业素养", sub:"B3.4 人际沟通", code:"C3.4.8", name:"妥善化解人际矛盾", max:1.0, criteria:"5分：能自己妥善处理人际矛盾；4分：能较好处理矛盾；3分：能在协助下处理；2分：处理方式欠妥；1分：不能处理或激化矛盾。" },
+    { dim:"A3 职业素养", sub:"B3.4 人际沟通", code:"C3.4.9", name:"具备安全防范与求助能力", max:0.5, criteria:"5分：有安全意识，知道危险时求助；4分：较有安全意识；3分：有一定意识；2分：意识较薄弱；1分：缺乏安全意识和求助能力。" },
+    { dim:"A4 就业准备", sub:"B4.1 求职准备", code:"C4.1.1", name:"了解求职基本流程", max:2.0, criteria:"5分：能完整说出求职基本流程；4分：能说出大部分流程；3分：能说出约半数流程；2分：仅能说出少量流程；1分：不了解。" },
+    { dim:"A4 就业准备", sub:"B4.1 求职准备", code:"C4.1.2", name:"了解招工信息获取途径", max:2.0, criteria:"5分：能说出3种及以上获取途径；4分：能说出2种途径；3分：能说出1-2种途径；2分：仅能说出不完整途径；1分：不知道。" },
+    { dim:"A4 就业准备", sub:"B4.1 求职准备", code:"C4.1.3", name:"主动询问或寻找就业机会", max:1.5, criteria:"5分：能主动询问寻找就业机会；4分：较能主动寻找；3分：在鼓励下能尝试；2分：需较多引导才尝试；1分：不愿尝试。" },
+    { dim:"A4 就业准备", sub:"B4.1 求职准备", code:"C4.1.4", name:"积极参与实习或试岗", max:1.5, criteria:"5分：积极参与并能坚持完成；4分：较积极参与；3分：参与但需鼓励；2分：勉强参与；1分：拒绝参与。" },
+    { dim:"A4 就业准备", sub:"B4.2 岗位适应", code:"C4.2.1", name:"在真实或模拟环境中完成岗位任务", max:2.5, criteria:"5分：能独立较好完成岗位任务；4分：能完成大部分任务；3分：能完成约半数任务；2分：需较多协助才能完成；1分：不能完成。" },
+    { dim:"A4 就业准备", sub:"B4.2 岗位适应", code:"C4.2.2", name:"逐步适应职场的作息与工作强度", max:2.0, criteria:"5分：能完全适应职场作息与强度；4分：能较好适应；3分：基本适应；2分：适应较困难；1分：完全不能适应。" },
+    { dim:"A4 就业准备", sub:"B4.2 岗位适应", code:"C4.2.3", name:"能对自身工作表现进行客观评价", max:1.5, criteria:"5分：能准确说出自己的优点和不足；4分：能较好评价自己；3分：能说出部分优缺点；2分：仅能说出极少量；1分：不能评价。" },
+    { dim:"A4 就业准备", sub:"B4.2 岗位适应", code:"C4.2.4", name:"在多个可选岗位中做出适合自己的选择", max:2.0, criteria:"5分：能独立做出合理选择并说明理由；4分：能做出较合理选择；3分：需提示后选择；2分：需协助选择；1分：不能选择。" },
+    { dim:"A5 技能生活化应用", sub:"B5.1 生活场景迁移", code:"C5.1.1", name:"将所学技能应用于家庭场景", max:4.0, criteria:"5分：能熟练灵活应用于多种家庭场景；4分：能应用于多种场景；3分：能在常见场景应用；2分：能在特定场景应用；1分：不能应用。" },
+    { dim:"A5 技能生活化应用", sub:"B5.1 生活场景迁移", code:"C5.1.2", name:"在非训练环境中保持操作规范", max:3.0, criteria:"5分：在家庭环境始终保持操作规范；4分：多数时候保持规范；3分：约半数时候保持；2分：偶尔保持；1分：不能保持。" },
+    { dim:"A5 技能生活化应用", sub:"B5.1 生活场景迁移", code:"C5.1.3", name:"面对场景变化时能灵活调整", max:3.0, criteria:"5分：能根据场景变化灵活调整操作方式；4分：能较好调整；3分：基本能调整；2分：调整较困难；1分：不能调整。" },
+    { dim:"A5 技能生活化应用", sub:"B5.2 生活品质改善", code:"C5.2.1", name:"独立完成生活事务的质量提升", max:2.5, criteria:"5分：生活事务质量明显大幅提升；4分：有明显提升；3分：有一定提升；2分：提升不明显；1分：无提升。" },
+    { dim:"A5 技能生活化应用", sub:"B5.2 生活品质改善", code:"C5.2.2", name:"主动运用技能解决生活问题", max:2.5, criteria:"5分：经常主动运用技能解决生活问题；4分：较常主动运用；3分：有时运用；2分：偶尔运用；1分：不运用。" },
+    { dim:"A5 技能生活化应用", sub:"B5.2 生活品质改善", code:"C5.2.3", name:"记录和管理个人劳动报酬", max:2.0, criteria:"5分：能独立准确记录和管理报酬收支；4分：能较好记录管理；3分：基本能记录，偶有差错；2分：需协助记录；1分：不能记录。" },
+    { dim:"A5 技能生活化应用", sub:"B5.2 生活品质改善", code:"C5.2.4", name:"合理规划劳动报酬的用途", max:1.5, criteria:"5分：能合理规划使用，区分消费类型；4分：能较好规划；3分：基本能规划主要用途；2分：需协助规划；1分：不能规划。" },
+    { dim:"A5 技能生活化应用", sub:"B5.2 生活品质改善", code:"C5.2.5", name:"参与家庭活动的能力增强", max:1.5, criteria:"5分：参与家庭活动能力明显增强；4分：较明显增强；3分：有所增强；2分：略有增强；1分：无增强。" }
+];
+
+// ========== 全局变量 ==========
+let allRecords = [];
+let currentStudent = "";
+
+function init() {
+    loadRecords();
+    buildTable();
+    refreshStudentTags();
+}
+
+function loadRecords() {
+    const saved = localStorage.getItem('evalRecords_v2');
+    if (saved) { allRecords = JSON.parse(saved); }
+}
+
+function saveRecords() {
+    localStorage.setItem('evalRecords_v2', JSON.stringify(allRecords));
+}
+
+function buildTable() {
+    const table = document.getElementById('evalTable');
+    let html = '<tr><th style="width:6%;">编码</th><th style="width:22%;">三级指标</th><th style="width:4%;">满分</th><th style="width:7%;">等级评分(1-5)</th><th style="width:7%;">实际得分</th><th style="width:54%;">评分标准</th></tr>';
+    
+    let currentDim = "", currentSub = "";
+    evaluationData.forEach((item, index) => {
+        if (item.dim !== currentDim) {
+            currentDim = item.dim;
+            html += `<tr class="dim-row"><td colspan="6"><b>${currentDim}</b></td></tr>`;
+        }
+        if (item.sub !== currentSub) {
+            currentSub = item.sub;
+            html += `<tr class="sub-row"><td colspan="6"><b>${currentSub}</b></td></tr>`;
+        }
+        html += `<tr>
+            <td>${item.code}</td>
+            <td class="td-left">${item.name}</td>
+            <td>${item.max}</td>
+            <td class="score-cell"><input type="number" id="L${index}" min="1" max="5" value="3" onchange="calc(${index})"></td>
+            <td class="auto-score" id="S${index}">${(3*item.max/5).toFixed(1)}</td>
+            <td class="td-criteria">${item.criteria}</td>
+        </tr>`;
+    });
+
+    // 汇总行
+    html += '<tr class="summary-row"><td colspan="2">A1 职业认知（满分10分）</td><td>10</td><td>得分率：<span id="rateA1">30%</span></td><td id="sumA1">3.0</td><td></td></tr>';
+    html += '<tr class="summary-row"><td colspan="2">A2 职业能力（满分30分）</td><td>30</td><td>得分率：<span id="rateA2">30%</span></td><td id="sumA2">9.0</td><td></td></tr>';
+    html += '<tr class="summary-row"><td colspan="2">A3 职业素养（满分25分）</td><td>25</td><td>得分率：<span id="rateA3">30%</span></td><td id="sumA3">7.5</td><td></td></tr>';
+    html += '<tr class="summary-row"><td colspan="2">A4 就业准备（满分15分）</td><td>15</td><td>得分率：<span id="rateA4">30%</span></td><td id="sumA4">4.5</td><td></td></tr>';
+    html += '<tr class="summary-row"><td colspan="2">A5 技能生活化应用（满分20分）</td><td>20</td><td>得分率：<span id="rateA5">30%</span></td><td id="sumA5">6.0</td><td></td></tr>';
+    html += '<tr class="total-row"><td colspan="2">总分（满分100分）</td><td>100</td><td>等级：<span id="grade"></span></td><td id="sumTotal">30.0</td><td></td></tr>';
+
+    table.innerHTML = html;
+    calcAll();
+}
+
+function calc(index) {
+    const level = parseInt(document.getElementById(`L${index}`).value) || 3;
+    const maxScore = evaluationData[index].max;
+    document.getElementById(`S${index}`).innerText = (level * maxScore / 5).toFixed(1);
+    calcAll();
+}
+
+function calcAll() {
+    const dims = { A1:[], A2:[], A3:[], A4:[], A5:[] };
+    const dimNames = ["A1","A2","A3","A4","A5"];
+    const dimMax = { A1:10, A2:30, A3:25, A4:15, A5:20 };
+    
+    evaluationData.forEach((item, index) => {
+        const dim = item.dim.includes("A1") ? "A1" : item.dim.includes("A2") ? "A2" : item.dim.includes("A3") ? "A3" : item.dim.includes("A4") ? "A4" : "A5";
+        dims[dim].push(index);
+    });
+
+    let total = 0;
+    dimNames.forEach(dim => {
+        let sum = 0;
+        dims[dim].forEach(idx => {
+            const el = document.getElementById(`S${idx}`);
+            if (el) sum += parseFloat(el.innerText) || 0;
+        });
+        document.getElementById(`sum${dim}`).innerText = sum.toFixed(1);
+        document.getElementById(`rate${dim}`).innerText = (sum/dimMax[dim]*100).toFixed(0) + '%';
+        total += sum;
+    });
+
+    document.getElementById('sumTotal').innerText = total.toFixed(1);
+    let grade = total >= 90 ? '优秀' : total >= 80 ? '良好' : total >= 60 ? '合格' : '待提高';
+    document.getElementById('grade').innerText = grade;
+}
+
+function saveData() {
+    const name = document.getElementById('studentName').value.trim();
+    if (!name) { showMsg('请输入学生姓名'); return; }
+
+    const dims = { A1:0, A2:0, A3:0, A4:0, A5:0 };
+    const dimNames = ["A1","A2","A3","A4","A5"];
+    const details = [];
+
+    evaluationData.forEach((item, index) => {
+        const dim = item.dim.includes("A1") ? "A1" : item.dim.includes("A2") ? "A2" : item.dim.includes("A3") ? "A3" : item.dim.includes("A4") ? "A4" : "A5";
+        const scoreEl = document.getElementById(`S${index}`);
+        const levelEl = document.getElementById(`L${index}`);
+        const score = parseFloat(scoreEl.innerText) || 0;
+        const level = parseInt(levelEl.value) || 3;
+        dims[dim] += score;
+        details.push({ code: item.code, name: item.name, level: level, score: score });
+    });
+
+    const total = Object.values(dims).reduce((a,b)=>a+b, 0);
+    const record = {
+        student: name,
+        date: new Date().toLocaleDateString(),
+        dimScores: dims,
+        totalScore: total,
+        details: details
+    };
+
+    const existIdx = allRecords.findIndex(r => r.student === name);
+    if (existIdx >= 0) allRecords[existIdx] = record;
+    else allRecords.push(record);
+
+    saveRecords();
+    refreshStudentTags();
+    showMsg(`✅ ${name} 的评价数据已保存！`);
+    currentStudent = name;
+}
+
+function loadStudent(name) {
+    const record = allRecords.find(r => r.student === name);
+    if (!record) return;
+    document.getElementById('studentName').value = name;
+    currentStudent = name;
+
+    record.details.forEach((detail, index) => {
+        const levelEl = document.getElementById(`L${index}`);
+        const scoreEl = document.getElementById(`S${index}`);
+        if (levelEl) levelEl.value = detail.level;
+        if (scoreEl) scoreEl.innerText = detail.score.toFixed(1);
+    });
+    calcAll();
+    highlightStudentTag(name);
+}
+
+function refreshStudentTags() {
+    const tagsEl = document.getElementById('studentTags');
+    tagsEl.innerHTML = '';
+    allRecords.forEach(record => {
+        const span = document.createElement('span');
+        span.className = 'student-tag';
+        span.innerText = record.student;
+        span.onclick = () => loadStudent(record.student);
+        tagsEl.appendChild(span);
+    });
+}
+
+function highlightStudentTag(name) {
+    document.querySelectorAll('.student-tag').forEach(tag => {
+        tag.classList.toggle('selected', tag.innerText === name);
+    });
+}
+
+function toggleRecords() {
+    const panel = document.getElementById('recordsPanel');
+    const summaryPanel = document.getElementById('summaryPanel');
+    summaryPanel.style.display = 'none';
+    
+    if (panel.style.display === 'block') {
+        panel.style.display = 'none';
+        return;
+    }
+    
+    if (allRecords.length === 0) {
+        panel.innerHTML = '<p>暂无评价记录</p>';
+        panel.style.display = 'block';
+        return;
+    }
+
+    let html = '<h3>已评价学生记录</h3><table><tr><th>学生</th><th>日期</th><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>A5</th><th>总分</th><th>等级</th></tr>';
+    allRecords.forEach(record => {
+        const level = record.totalScore >= 90 ? '优秀' : record.totalScore >= 80 ? '良好' : record.totalScore >= 60 ? '合格' : '待提高';
+        html += `<tr onclick="loadStudent('${record.student}'); document.getElementById('recordsPanel').style.display='none';">
+            <td>${record.student}</td><td>${record.date}</td>
+            <td>${record.dimScores.A1.toFixed(1)}</td>
+            <td>${record.dimScores.A2.toFixed(1)}</td>
+            <td>${record.dimScores.A3.toFixed(1)}</td>
+            <td>${record.dimScores.A4.toFixed(1)}</td>
+            <td>${record.dimScores.A5.toFixed(1)}</td>
+            <td><b>${record.totalScore.toFixed(1)}</b></td>
+            <td>${level}</td></tr>`;
+    });
+    html += '</table>';
+    panel.innerHTML = html;
+    panel.style.display = 'block';
+}
+
+function toggleSummary() {
+    const panel = document.getElementById('summaryPanel');
+    const recordsPanel = document.getElementById('recordsPanel');
+    recordsPanel.style.display = 'none';
+    
+    if (panel.style.display === 'block') {
+        panel.style.display = 'none';
+        return;
+    }
+
+    if (allRecords.length === 0) {
+        panel.innerHTML = '<p>暂无评价数据，请先保存学生评价。</p>';
+        panel.style.display = 'block';
+        return;
+    }
+
+    let excellent=0, good=0, pass=0, fail=0;
+    let dimAvg = {A1:0,A2:0,A3:0,A4:0,A5:0};
+    const dimMax = {A1:10,A2:30,A3:25,A4:15,A5:20};
+    const n = allRecords.length;
+
+    allRecords.forEach(r => {
+        if(r.totalScore>=90) excellent++;
+        else if(r.totalScore>=80) good++;
+        else if(r.totalScore>=60) pass++;
+        else fail++;
+        for(const d in dimAvg) dimAvg[d] += r.dimScores[d];
+    });
+    for(const d in dimAvg) dimAvg[d] /= n;
+
+    let html = '<h3>全班成绩分布</h3>';
+    html += `<p>总人数：${n} | 优秀(≥90)：${excellent}人 | 良好(80-89)：${good}人 | 合格(60-79)：${pass}人 | 待提高(<60)：${fail}人</p>`;
+    
+    html += '<h3>各维度平均得分率</h3><table><tr><th>维度</th><th>满分</th><th>平均得分</th><th>平均得分率</th></tr>';
+    for(const d of ["A1","A2","A3","A4","A5"]) {
+        const name = {A1:"职业认知",A2:"职业能力",A3:"职业素养",A4:"就业准备",A5:"技能生活化应用"}[d];
+        html += `<tr><td>${name}</td><td>${dimMax[d]}分</td><td>${dimAvg[d].toFixed(1)}</td><td>${(dimAvg[d]/dimMax[d]*100).toFixed(0)}%</td></tr>`;
+    }
+    html += '</table>';
+
+    html += '<h3>学生总分排名</h3><table><tr><th>排名</th><th>学生</th><th>总分</th><th>等级</th></tr>';
+    [...allRecords].sort((a,b)=>b.totalScore-a.totalScore).forEach((r,i)=>{
+        const level = r.totalScore>=90?'优秀':r.totalScore>=80?'良好':r.totalScore>=60?'合格':'待提高';
+        html += `<tr><td>${i+1}</td><td>${r.student}</td><td>${r.totalScore.toFixed(1)}</td><td>${level}</td></tr>`;
+    });
+    html += '</table>';
+    panel.innerHTML = html;
+    panel.style.display = 'block';
+}
+
+function exportCSV() {
+    if (allRecords.length === 0) { alert('暂无数据'); return; }
+    let csv = '\uFEFF学生姓名,日期,A1职业认知,A2职业能力,A3职业素养,A4就业准备,A5技能生活化应用,总分,等级\n';
+    allRecords.forEach(r => {
+        const level = r.totalScore>=90?'优秀':r.totalScore>=80?'良好':r.totalScore>=60?'合格':'待提高';
+        csv += `${r.student},${r.date},${r.dimScores.A1.toFixed(1)},${r.dimScores.A2.toFixed(1)},${r.dimScores.A3.toFixed(1)},${r.dimScores.A4.toFixed(1)},${r.dimScores.A5.toFixed(1)},${r.totalScore.toFixed(1)},${level}\n`;
+    });
+    const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '评价数据.csv';
+    a.click();
+}
+
+function deleteAll() {
+    if (confirm('确定删除全部记录？此操作不可恢复！')) {
+        localStorage.removeItem('evalRecords_v2');
+        allRecords = [];
+        refreshStudentTags();
+        showMsg('已清空全部记录');
+    }
+}
+
+function showMsg(msg) {
+    const el = document.getElementById('msg');
+    el.innerHTML = `<div class="msg msg-success">${msg}</div>`;
+    setTimeout(() => el.innerHTML = '', 2500);
+}
+
+init();
+</script>
+</body>
+</html>
